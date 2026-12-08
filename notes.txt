@@ -1,0 +1,58 @@
+MEGAMP – BATTERY WARRANTY CLAIMS DASHBOARD
+NOTES AND FUTURE IMPROVEMENTS
+=============================================
+
+1. WHAT IS INCLUDED IN THIS SUBMISSION
+--------------------------------------
+- index.html: A single-page dashboard that opens directly in a modern browser.
+- proposal.pdf: A one-page proposed backend architecture.
+- notes.txt: This document.
+- claims_sample.csv: The 15 fictional sample claim records used for reference and
+  data review. The CSV follows the field names in the task PDF.
+
+2. WHAT I WOULD ADD WITH MORE TIME
+----------------------------------
+- Connect the dashboard to a REST API and a relational database so claims can be
+  shared across staff and devices.
+- Add secure staff login and role-based permissions for claims staff, inspectors,
+  approvers and administrators.
+- Add a claim creation form with validation and duplicate-claim checks.
+- Add inspection remarks and supporting document/photo uploads.
+- Add a complete audit trail showing who changed a claim, what changed and when.
+- Add date-range filters, more advanced reporting and downloadable PDF reports.
+- Add automated tests for the claim workflow, API validation and permission rules.
+- Improve accessibility, keyboard navigation and usability testing on mobile devices.
+- Configure production monitoring, database backups and a tested recovery process.
+
+3. AI TOOLS USED
+----------------
+OpenAI ChatGPT was used as an AI-assisted tool to help plan the dashboard structure,
+draft interface text, prepare code scaffolding and organize the backend proposal.
+The generated code and documents should be reviewed, tested and understood by the
+submitter before delivery.
+
+4. IMPORTANT IMPLEMENTATION NOTES
+----------------------------------
+- All 15 claim records are fictional sample data, as requested in the task.
+- The current dashboard is a front-end-only prototype. It runs locally in the
+  browser and does not require a backend.
+- Claim status changes are saved in browser localStorage on that browser/device.
+  They are not shared with other users and are not stored in a central database.
+- The CSV file is a separate sample-data reference. The standalone HTML dashboard
+  currently contains its own sample data; it does not automatically import this CSV.
+- The backend architecture in proposal.pdf is a future implementation proposal,
+  not a backend that is already connected to the dashboard.
+
+5. CLAIM WORKFLOW
+-----------------
+New → Inspection → Approved
+                  ↘ Rejected
+
+The task's required statuses are New, Inspection, Approved and Rejected.
+Approval or rejection is a final decision stage.
+
+
+Frontend file structure:
+- index.html: page structure and JavaScript interactions.
+- style.css: separate stylesheet for colours, layout, responsive design, tables, buttons, and status labels.
+Keep index.html and style.css in the same folder so the stylesheet loads correctly.
