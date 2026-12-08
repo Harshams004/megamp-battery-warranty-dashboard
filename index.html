@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megamp | Warranty Claims</title>
+<style>
+  :root {
+    --paper: #f2f4f1;
+    --surface: #ffffff;
+    --ink: #17231d;
+    --muted: #5b6962;
+    --line: #d5dcd7;
+    --accent: #17231d;
+
+    --new: #2b5fa8;
+    --new-bg: #e3ecf8;
+    --inspection: #9a6414;
+    --inspection-bg: #fbefd6;
+    --approved: #1d7a4a;
+    --approved-bg: #dff1e6;
+    --rejected: #a8382a;
+    --rejected-bg: #f8e1dd;
+
+    --radius: 6px;
+    --font: "Barlow", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
+
+  /* ---------- Header ---------- */
+  .top {
+    display: flex; align-items: center; gap: 12px;
+    padding: 20px 0 8px;
+  }
+  .mark {
+    width: 36px; height: 36px; border-radius: var(--radius);
+    background: var(--ink); color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 20px;
+  }
+  .brand { font-weight: 600; font-size: 18px; letter-spacing: .01em; }
+  .brand span { color: var(--muted); font-weight: 400; }
+
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 20px 0 6px; font-weight: 700; }
+  .lede { margin: 0 0 24px; color: var(--muted); max-width: 60ch; }
+
+  /* ---------- Battery bar: one segment per claim ---------- */
+  .charge { display: flex; align-items: center; margin-bottom: 20px; }
+  .charge-body {
+    flex: 1; display: flex; gap: 3px; padding: 4px;
+    border: 2px solid var(--ink); border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .charge-nub { width: 6px; height: 18px; background: var(--ink); border-radius: 0 3px 3px 0; }
+  .seg { flex: 1; height: 22px; border-radius: 2px; }
+  .seg.New { background: var(--new); }
+  .seg.Inspection { background: var(--inspection); }
+  .seg.Approved { background: var(--approved); }
+  .seg.Rejected { background: var(--rejected); }
+
+  /* ---------- Summary cards ---------- */
+  .cards {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(5, 1fr);
+    margin-bottom: 28px;
+  }
+  .card {
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .card:hover { border-color: var(--ink); }
+  .card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); border-color: var(--ink); }
+  .card .label { display: block; color: var(--muted); font-size: 14px; }
+  .card .count { display: block; font-size: 34px; font-weight: 700; line-height: 1.15; }
+  .card.New { border-top-color: var(--new); }
+  .card.Inspection { border-top-color: var(--inspection); }
+  .card.Approved { border-top-color: var(--approved); }
+  .card.Rejected { border-top-color: var(--rejected); }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 14px; color: var(--muted); }
+  input[type="search"], select {
+    font: inherit; color: inherit;
+    height: 42px; padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  input[type="search"] { width: min(340px, 100%); }
+  .field.grow { flex: 1 1 260px; }
+  .field.grow input { width: 100%; }
+
+  :focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+  /* ---------- Table ---------- */
+  .table-box {
+    background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 12px 14px; text-align: left; vertical-align: middle; }
+  thead th {
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    background: #f8faf8; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr + tr td { border-top: 1px solid var(--line); }
+  tbody tr:hover { background: #fafcfa; }
+  .mono { font-variant-numeric: tabular-nums; }
+  .claim-no { font-weight: 600; }
+
+  .sort-btn {
+    font: inherit; font-weight: 600; color: inherit;
+    background: none; border: 0; padding: 0; cursor: pointer;
+  }
+  .sort-btn:hover { color: var(--ink); text-decoration: underline; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 10px; border-radius: 999px;
+    font-size: 14px; font-weight: 600;
+  }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .badge.New { color: var(--new); background: var(--new-bg); }
+  .badge.Inspection { color: var(--inspection); background: var(--inspection-bg); }
+  .badge.Approved { color: var(--approved); background: var(--approved-bg); }
+  .badge.Rejected { color: var(--rejected); background: var(--rejected-bg); }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    min-height: 36px; padding: 0 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--ink); background: var(--ink); color: #fff;
+  }
+  .btn:hover { opacity: .88; }
+  .btn.approve { background: var(--approved); border-color: var(--approved); }
+  .btn.reject { background: var(--surface); color: var(--rejected); border-color: var(--rejected); }
+  .btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--ink); opacity: 1; }
+  .closed { color: var(--muted); font-size: 14px; }
+
+  .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; color: var(--muted); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    max-width: calc(100% - 32px);
+    background: var(--ink); color: #fff;
+    padding: 10px 14px; border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+  }
+  .toast[hidden] { display: none; }
+  .toast button {
+    font: inherit; font-weight: 600; color: #fff; cursor: pointer;
+    background: none; border: 1px solid #fff; border-radius: var(--radius);
+    padding: 4px 12px;
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* ---------- Tablet / phone ---------- */
+  @media (max-width: 900px) {
+    .cards { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 0 14px 40px; }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .charge-body { gap: 2px; }
+    .seg { height: 16px; }
+
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tbody tr { padding: 12px 14px; }
+    tbody tr + tr { border-top: 1px solid var(--line); }
+    tbody tr + tr td { border-top: 0; }
+    td { padding: 4px 0; display: flex; justify-content: space-between; gap: 16px; text-align: right; }
+    td::before { content: attr(data-label); color: var(--muted); font-size: 14px; text-align: left; flex: none; }
+    td.actions-cell { justify-content: flex-end; padding-top: 10px; }
+    td.actions-cell::before { display: none; }
+    .foot { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="mark" aria-hidden="true">M</div>
+    <div class="brand">Megamp <span>Warranty operations</span></div>
+  </header>
+
+  <main>
+    <h1>Battery warranty claims</h1>
+    <p class="lede">Review each claim and move it to its next stage. Select a card to filter the table.</p>
+
+    <div class="charge" role="img" aria-label="Claims by status" id="charge">
+      <div class="charge-body" id="chargeBody"></div>
+      <div class="charge-nub"></div>
+    </div>
+
+    <section class="cards" id="cards" aria-label="Claims summary"></section>
+
+    <div class="toolbar">
+      <div class="field grow">
+        <label for="search">Search by claim number or serial</label>
+        <input type="search" id="search" placeholder="e.g. WC-1004 or MB12-2405" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter">
+          <option value="All">All statuses</option>
+          <option>New</option>
+          <option>Inspection</option>
+          <option>Approved</option>
+          <option>Rejected</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Claim number</th>
+            <th scope="col">Battery serial</th>
+            <th scope="col">Model</th>
+            <th scope="col">City</th>
+            <th scope="col" aria-sort="descending" id="dateTh">
+              <button class="sort-btn" id="sortDate" type="button">Claim date ↓</button>
+            </th>
+            <th scope="col">Status</th>
+            <th scope="col">Next action</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>
+        <strong>No claims match</strong>
+        Try a different claim number or serial, or clear the status filter.
+      </div>
+    </div>
+
+    <div class="foot">
+      <span id="showing" aria-live="polite"></span>
+      <button class="btn ghost" id="reset" type="button">Reset sample data</button>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="undo">Undo</button>
+</div>
+
+<script>
+  "use strict";
+
+  // ---------- Data (kept inside the page) ----------
+  const STATUSES = ["New", "Inspection", "Approved", "Rejected"];
+
+  // Which stages a claim can move to from its current stage
+  const NEXT = {
+    New: ["Inspection"],
+    Inspection: ["Approved", "Rejected"],
+    Approved: [],
+    Rejected: []
+  };
+
+  const BUTTON_TEXT = {
+    Inspection: "Start inspection",
+    Approved: "Approve",
+    Rejected: "Reject"
+  };
+
+  const BUTTON_CLASS = { Inspection: "", Approved: "approve", Rejected: "reject" };
+
+  const SAMPLE_CLAIMS = [
+    { claimNo: "WC-1001", serial: "MB12-240518-0042", model: "MB-12V-100Ah", city: "Mysuru",     date: "2026-11-28", status: "Inspection" },
+    { claimNo: "WC-1002", serial: "MB12-240611-0107", model: "MB-12V-150Ah", city: "Bengaluru",  date: "2026-11-29", status: "New" },
+    { claimNo: "WC-1003", serial: "MB24-240302-0015", model: "MB-24V-100Ah", city: "Chennai",    date: "2026-11-24", status: "Approved" },
+    { claimNo: "WC-1004", serial: "MB12-240719-0233", model: "MB-12V-200Ah", city: "Hyderabad",  date: "2026-12-01", status: "New" },
+    { claimNo: "WC-1005", serial: "MB12-240420-0391", model: "MB-12V-100Ah", city: "Pune",       date: "2026-11-20", status: "Rejected" },
+    { claimNo: "WC-1006", serial: "MB24-240815-0078", model: "MB-24V-150Ah", city: "Kochi",      date: "2026-11-26", status: "Inspection" },
+    { claimNo: "WC-1007", serial: "MB12-240206-0460", model: "MB-12V-150Ah", city: "Coimbatore", date: "2026-11-18", status: "Approved" },
+    { claimNo: "WC-1008", serial: "MB12-240930-0512", model: "MB-12V-200Ah", city: "Mangaluru",  date: "2026-12-03", status: "New" },
+    { claimNo: "WC-1009", serial: "MB24-240114-0029", model: "MB-24V-100Ah", city: "Mumbai",     date: "2026-11-15", status: "Rejected" },
+    { claimNo: "WC-1010", serial: "MB12-240627-0184", model: "MB-12V-100Ah", city: "Hubballi",   date: "2026-11-30", status: "Inspection" },
+    { claimNo: "WC-1011", serial: "MB12-240508-0346", model: "MB-12V-150Ah", city: "Nagpur",     date: "2026-12-02", status: "New" },
+    { claimNo: "WC-1012", serial: "MB24-240722-0091", model: "MB-24V-150Ah", city: "Vijayawada", date: "2026-11-22", status: "Approved" },
+    { claimNo: "WC-1013", serial: "MB12-240413-0275", model: "MB-12V-200Ah", city: "Madurai",    date: "2026-11-27", status: "Inspection" },
+    { claimNo: "WC-1014", serial: "MB12-240829-0420", model: "MB-12V-100Ah", city: "Belagavi",   date: "2026-11-12", status: "Rejected" },
+    { claimNo: "WC-1015", serial: "MB24-241003-0066", model: "MB-24V-100Ah", city: "Tumakuru",   date: "2026-12-05", status: "Inspection" }
+  ];
+
+  const STORAGE_KEY = "megamp-claims-v1";
+
+  // ---------- State ----------
+  let claims = loadClaims();
+  const view = { query: "", status: "All", sortDesc: true };
+  let lastChange = null;   // { claimNo, from, to } for Undo
+  let toastTimer = null;
+
+  // ---------- Storage (optional; page still works if blocked) ----------
+  function cloneSample() {
+    return SAMPLE_CLAIMS.map(function (c) { return Object.assign({}, c); });
+  }
+
+  function loadClaims() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      const valid = Array.isArray(saved) &&
+        saved.length === SAMPLE_CLAIMS.length &&
+        saved.every(function (c) { return STATUSES.indexOf(c.status) !== -1; });
+      if (valid) return saved;
+    } catch (e) { /* ignore: fall back to sample data */ }
+    return cloneSample();
+  }
+
+  function saveClaims() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(claims)); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- Helpers ----------
+  const $ = function (id) { return document.getElementById(id); };
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function countByStatus() {
+    const counts = { New: 0, Inspection: 0, Approved: 0, Rejected: 0 };
+    claims.forEach(function (c) { counts[c.status] += 1; });
+    return counts;
+  }
+
+  function visibleClaims() {
+    const q = view.query.trim().toLowerCase();
+    return claims
+      .filter(function (c) {
+        const matchesStatus = view.status === "All" || c.status === view.status;
+        const matchesText = !q ||
+          c.claimNo.toLowerCase().indexOf(q) !== -1 ||
+          c.serial.toLowerCase().indexOf(q) !== -1;
+        return matchesStatus && matchesText;
+      })
+      .sort(function (a, b) {
+        const byDate = a.date.localeCompare(b.date) || a.claimNo.localeCompare(b.claimNo);
+        return view.sortDesc ? -byDate : byDate;
+      });
+  }
+
+  // ---------- Rendering ----------
+  function renderCards(counts) {
+    const items = [{ key: "All", label: "Total claims", count: claims.length }]
+      .concat(STATUSES.map(function (s) { return { key: s, label: s, count: counts[s] }; }));
+
+    $("cards").innerHTML = items.map(function (item) {
+      const cls = item.key === "All" ? "" : item.key;
+      const pressed = view.status === item.key;
+      return '<button type="button" class="card ' + cls + '" data-status="' + item.key +
+        '" aria-pressed="' + pressed + '">' +
+        '<span class="label">' + esc(item.label) + '</span>' +
+        '<span class="count">' + item.count + '</span></button>';
+    }).join("");
+  }
+
+  function renderChargeBar() {
+    // One segment per claim, grouped in pipeline order
+    const parts = [];
+    STATUSES.forEach(function (s) {
+      claims.filter(function (c) { return c.status === s; }).forEach(function (c) {
+        parts.push('<div class="seg ' + s + '" title="' + esc(c.claimNo + ": " + s) + '"></div>');
+      });
+    });
+    $("chargeBody").innerHTML = parts.join("");
+
+    const counts = countByStatus();
+    $("charge").setAttribute("aria-label",
+      "Claims by status: " + STATUSES.map(function (s) { return counts[s] + " " + s; }).join(", "));
+  }
+
+  function actionsFor(claim) {
+    const options = NEXT[claim.status];
+    if (!options.length) return '<span class="closed">Closed</span>';
+    return '<div class="actions">' + options.map(function (to) {
+      return '<button type="button" class="btn ' + BUTTON_CLASS[to] + '" data-claim="' + esc(claim.claimNo) +
+        '" data-to="' + to + '" aria-label="' + esc(BUTTON_TEXT[to] + " " + claim.claimNo) + '">' +
+        BUTTON_TEXT[to] + '</button>';
+    }).join("") + '</div>';
+  }
+
+  function renderTable() {
+    const list = visibleClaims();
+
+    $("rows").innerHTML = list.map(function (c) {
+      return '<tr>' +
+        '<td data-label="Claim number" class="claim-no">' + esc(c.claimNo) + '</td>' +
+        '<td data-label="Battery serial" class="mono">' + esc(c.serial) + '</td>' +
+        '<td data-label="Model">' + esc(c.model) + '</td>' +
+        '<td data-label="City">' + esc(c.city) + '</td>' +
+        '<td data-label="Claim date" class="mono"><time datetime="' + esc(c.date) + '">' + formatDate(c.date) + '</time></td>' +
+        '<td data-label="Status"><span class="badge ' + c.status + '">' + c.status + '</span></td>' +
+        '<td class="actions-cell">' + actionsFor(c) + '</td>' +
+        '</tr>';
+    }).join("");
+
+    $("empty").hidden = list.length > 0;
+    $("showing").textContent = "Showing " + list.length + " of " + claims.length + " claims";
+  }
+
+  function render() {
+    const counts = countByStatus();
+    renderCards(counts);
+    renderChargeBar();
+    renderTable();
+    $("statusFilter").value = view.status;
+    $("sortDate").textContent = "Claim date " + (view.sortDesc ? "↓" : "↑");
+    $("dateTh").setAttribute("aria-sort", view.sortDesc ? "descending" : "ascending");
+  }
+
+  // ---------- Actions ----------
+  function showToast(message, canUndo) {
+    $("toastText").textContent = message;
+    $("undo").hidden = !canUndo;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $("toast").hidden = true; }, 6000);
+  }
+
+  function moveClaim(claimNo, to) {
+    const claim = claims.find(function (c) { return c.claimNo === claimNo; });
+    if (!claim || NEXT[claim.status].indexOf(to) === -1) return;
+
+    lastChange = { claimNo: claimNo, from: claim.status, to: to };
+    claim.status = to;
+    saveClaims();
+    render();
+    showToast(claimNo + " moved to " + to + ".", true);
+  }
+
+  function undoLastChange() {
+    if (!lastChange) return;
+    const claim = claims.find(function (c) { return c.claimNo === lastChange.claimNo; });
+    if (claim) claim.status = lastChange.from;
+    const text = lastChange.claimNo + " moved back to " + lastChange.from + ".";
+    lastChange = null;
+    saveClaims();
+    render();
+    showToast(text, false);
+  }
+
+  function resetData() {
+    claims = cloneSample();
+    lastChange = null;
+    view.query = "";
+    view.status = "All";
+    $("search").value = "";
+    saveClaims();
+    render();
+    showToast("Sample data restored.", false);
+  }
+
+  // ---------- Events ----------
+  $("rows").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-claim]");
+    if (btn) moveClaim(btn.dataset.claim, btn.dataset.to);
+  });
+
+  $("cards").addEventListener("click", function (e) {
+    const card = e.target.closest("button[data-status]");
+    if (!card) return;
+    const picked = card.dataset.status;
+    view.status = (view.status === picked) ? "All" : picked;
+    render();
+  });
+
+  $("statusFilter").addEventListener("change", function (e) {
+    view.status = e.target.value;
+    render();
+  });
+
+  $("search").addEventListener("input", function (e) {
+    view.query = e.target.value;
+    renderTable();
+  });
+
+  $("sortDate").addEventListener("click", function () {
+    view.sortDesc = !view.sortDesc;
+    render();
+  });
+
+  $("undo").addEventListener("click", undoLastChange);
+  $("reset").addEventListener("click", resetData);
+
+  render();
+</script>
+</body>
+</html>
